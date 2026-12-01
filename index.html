@@ -2,22 +2,35 @@
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Multi-Projects</title>
 </head>
 <body>
 
-<p id="textline1" style="display:block; position:fixed; top:10px; left:50vw; background:#eee; padding:4px; z-index:9999;">textline1: waiting...</p>
+<!-- ============ Notification bar (always visible, centered) ============ -->
+<!-- Copy this whole <p> to make textline2. All centering is in its own style. -->
+<p id="textline1" style="
+  display:block;
+  position:fixed;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  width:90%;
+  max-width:700px;
+  text-align:center;
+  background:#eee;
+  padding:6px 10px;
+  box-sizing:border-box;
+  z-index:9999;
+  white-space:normal;
+  word-wrap:break-word;
+  border-radius:6px;
+">textline1: waiting...</p>
 
 <!-- ============ Scene 1 ============ -->
 <div id="scene1">
   <h2>Scene 1</h2>
 
-  <!-- Text line: copy this entire paragraph to create textline2, textline3... -->
-  <p id="textline1" style="display:block; background:#eee; padding:4px;">
-    textline1: waiting...
-  </p>
-
-  <!-- Button: copy and change link -->
   <button onclick="window.open('https://example.com/image.jpg','_blank')">
     Open Image
   </button>
@@ -31,11 +44,6 @@
 <div id="scene2" style="display:none;">
   <h2>Scene 2</h2>
 
-  <!-- Another text line, also copyable -->
-  <p id="textline2" style="display:block; background:#eee; padding:4px;">
-    textline2: waiting...
-  </p>
-
   <button onclick="window.open('https://example.com/video.mp4','_blank')">
     Open Video
   </button>
@@ -45,10 +53,10 @@
   </button>
 </div>
 
-<!-- ============ Admin input box (visible at the bottom, players don't know what it is) ============ -->
-<div style="position:fixed; bottom:0; left:0; width:100%; display:flex; box-sizing:border-box;">
+<!-- ============ Admin input box + Send button ============ -->
+<div style="position:fixed; bottom:0; left:0; width:100%; display:flex; box-sizing:border-box; background:#fff;">
   <input id="adminInput" placeholder="linename:new text"
-         style="flex:1; padding:8px; box-sizing:border-box;">
+         style="flex:1; padding:8px; box-sizing:border-box; border:1px solid #ccc;">
   <button id="adminSend" style="padding:8px 16px;">Send</button>
 </div>
 
@@ -56,7 +64,7 @@
   // Trystero - MIT License - Copyright (c) Dan Motzenbecker
   import { joinRoom } from 'https://esm.run/trystero';
 
-  // ==================== Basic scene switching (unchanged) ====================
+  // ==================== Scene switching ====================
   window.showScene = function(n) {
     document.getElementById('scene1').style.display = 'none';
     document.getElementById('scene2').style.display = 'none';
@@ -64,19 +72,13 @@
   };
 
   // ==================== Trystero connection ====================
-  const config = { appId: 'chr1028_Multi-Projects' };
-  const room = joinRoom(config, 'main-room');
+  const room = joinRoom({ appId: 'chr1028_Multi-Projects' }, 'main-room');
 
-  // ==================== Sending chunk: textline1 ====================
-  // Copy this entire block, change 1 to 2, to sync textline2
+  // ==================== textline1: send + receive ====================
   const action1 = room.makeAction('sync-textline1');
-  // When local textline1 is updated, call this function to send to all peers
   function sendTextline1(newText) {
     action1.send({ id: 'textline1', text: newText });
   }
-
-  // ==================== Receiving chunk: textline1 ====================
-  // Copy this entire block, change 1 to 2, to receive textline2
   action1.onMessage = (data) => {
     if (data && data.id === 'textline1') {
       const el = document.getElementById('textline1');
@@ -84,13 +86,11 @@
     }
   };
 
-  // ==================== Sending chunk: textline2 ====================
+  // ==================== textline2: send + receive ====================
   const action2 = room.makeAction('sync-textline2');
   function sendTextline2(newText) {
     action2.send({ id: 'textline2', text: newText });
   }
-
-  // ==================== Receiving chunk: textline2 ====================
   action2.onMessage = (data) => {
     if (data && data.id === 'textline2') {
       const el = document.getElementById('textline2');
@@ -98,37 +98,36 @@
     }
   };
 
-  // ==================== Admin input box processing ====================
-  // Format: linename:new text
-  // Example: textline1:Go to Scene 2 before 16:45
+  // ==================== Admin input handling (Enter + Button) ====================
   function processAdminInput() {
-  const raw = document.getElementById('adminInput').value.trim();
-  if (!raw) return;
+    const raw = document.getElementById('adminInput').value.trim();
+    if (!raw) return;
 
-  const colonIndex = raw.indexOf(':');
-  if (colonIndex === -1) return;
+    const colonIndex = raw.indexOf(':');
+    if (colonIndex === -1) return;
 
-  const lineName = raw.slice(0, colonIndex).trim();
-  const newText = raw.slice(colonIndex + 1).trim();
+    const lineName = raw.slice(0, colonIndex).trim();
+    const newText = raw.slice(colonIndex + 1).trim();
 
-  const el = document.getElementById(lineName);
-  if (!el) return;
+    const el = document.getElementById(lineName);
+    if (!el) return;
 
-  el.textContent = lineName + ': ' + newText;
+    el.textContent = lineName + ': ' + newText;
 
-  if (lineName === 'textline1') sendTextline1(newText);
-  if (lineName === 'textline2') sendTextline2(newText);
+    // For each new text line you create, add one line here:
+    if (lineName === 'textline1') sendTextline1(newText);
+    if (lineName === 'textline2') sendTextline2(newText);
 
-  document.getElementById('adminInput').value = '';
-}
+    document.getElementById('adminInput').value = '';
+  }
 
-document.getElementById('adminSend').addEventListener('click', processAdminInput);
+  document.getElementById('adminSend').addEventListener('click', processAdminInput);
 
-document.getElementById('adminInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') processAdminInput();
-});
+  document.getElementById('adminInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') processAdminInput();
+  });
 
-  // Optional: log connection status
+  // ==================== Logging ====================
   room.onPeerJoin(id => console.log('Peer joined:', id));
   room.onPeerLeave(id => console.log('Peer left:', id));
   console.log('Room joined. My ID:', room.selfId);
