@@ -46,8 +46,11 @@
 </div>
 
 <!-- ============ Admin input box (visible at the bottom, players don't know what it is) ============ -->
-<input id="adminInput" placeholder="linename:new text"
-       style="position:fixed; bottom:0; left:0; width:100%; padding:8px; box-sizing:border-box;">
+<div style="position:fixed; bottom:0; left:0; width:100%; display:flex; box-sizing:border-box;">
+  <input id="adminInput" placeholder="linename:new text"
+         style="flex:1; padding:8px; box-sizing:border-box;">
+  <button id="adminSend" style="padding:8px 16px;">Send</button>
+</div>
 
 <script type="module">
   // Trystero - MIT License - Copyright (c) Dan Motzenbecker
@@ -98,31 +101,32 @@
   // ==================== Admin input box processing ====================
   // Format: linename:new text
   // Example: textline1:Go to Scene 2 before 16:45
-  document.getElementById('adminInput').addEventListener('keydown', function(e) {
-    if (e.key !== 'Enter') return;
-    const raw = this.value.trim();
-    if (!raw) return;
+  function processAdminInput() {
+  const raw = document.getElementById('adminInput').value.trim();
+  if (!raw) return;
 
-    const colonIndex = raw.indexOf(':');
-    if (colonIndex === -1) return;
+  const colonIndex = raw.indexOf(':');
+  if (colonIndex === -1) return;
 
-    const lineName = raw.slice(0, colonIndex).trim();
-    const newText = raw.slice(colonIndex + 1).trim();
+  const lineName = raw.slice(0, colonIndex).trim();
+  const newText = raw.slice(colonIndex + 1).trim();
 
-    // Update local display
-    const el = document.getElementById(lineName);
-    if (el) {
-      el.textContent = lineName + ': ' + newText;
-    } else {
-      return; // Line name doesn't exist, do nothing
-    }
+  const el = document.getElementById(lineName);
+  if (!el) return;
 
-    // Send based on line name
-    if (lineName === 'textline1') sendTextline1(newText);
-    if (lineName === 'textline2') sendTextline2(newText);
+  el.textContent = lineName + ': ' + newText;
 
-    this.value = ''; // Clear input box
-  });
+  if (lineName === 'textline1') sendTextline1(newText);
+  if (lineName === 'textline2') sendTextline2(newText);
+
+  document.getElementById('adminInput').value = '';
+}
+
+document.getElementById('adminSend').addEventListener('click', processAdminInput);
+
+document.getElementById('adminInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') processAdminInput();
+});
 
   // Optional: log connection status
   room.onPeerJoin(id => console.log('Peer joined:', id));
