@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Multi-Projects</title>
+</head>
+<body>
+
+<p id="textline1" style="display:block; position:fixed; top:10px; left:10px; background:#eee; padding:4px; z-index:9999;">textline1: waiting...</p>
+
+<!-- ============ Scene 1 ============ -->
+<div id="scene1">
+  <h2>Scene 1</h2>
+
+  <!-- Text line: copy this entire paragraph to create textline2, textline3... -->
+  <p id="textline1" style="display:block; background:#eee; padding:4px;">
+    textline1: waiting...
+  </p>
+
+  <!-- Button: copy and change link -->
+  <button onclick="window.open('https://example.com/image.jpg','_blank')">
+    Open Image
+  </button>
+  <br><br>
+  <button onclick="showScene(2)">
+    Go to Scene 2
+  </button>
+</div>
+
+<!-- ============ Scene 2 ============ -->
+<div id="scene2" style="display:none;">
+  <h2>Scene 2</h2>
+
+  <!-- Another text line, also copyable -->
+  <p id="textline2" style="display:block; background:#eee; padding:4px;">
+    textline2: waiting...
+  </p>
+
+  <button onclick="window.open('https://example.com/video.mp4','_blank')">
+    Open Video
+  </button>
+  <br><br>
+  <button onclick="showScene(1)">
+    Go to Scene 1
+  </button>
+</div>
+
+<!-- ============ Admin input box (visible at the bottom, players don't know what it is) ============ -->
+<input id="adminInput" placeholder="linename:new text"
+       style="position:fixed; bottom:0; left:0; width:100%; padding:8px; box-sizing:border-box;">
+
+// Trystero - MIT License - Copyright (c) Dan Motzenbecker
+
+<script type="module">
+  import { joinRoom } from 'https://esm.run/trystero';
+
+  // ==================== Basic scene switching (unchanged) ====================
+  window.showScene = function(n) {
+    document.getElementById('scene1').style.display = 'none';
+    document.getElementById('scene2').style.display = 'none';
+    document.getElementById('scene' + n).style.display = 'block';
+  };
+
+  // ==================== Trystero connection ====================
+  const config = { appId: 'chr1028_Multi-Projects' };
+  const room = joinRoom(config, 'main-room');
+
+  // ==================== Sending chunk: textline1 ====================
+  // Copy this entire block, change 1 to 2, to sync textline2
+  const action1 = room.makeAction('sync-textline1');
+  // When local textline1 is updated, call this function to send to all peers
+  function sendTextline1(newText) {
+    action1.send({ id: 'textline1', text: newText });
+  }
+
+  // ==================== Receiving chunk: textline1 ====================
+  // Copy this entire block, change 1 to 2, to receive textline2
+  action1.onMessage = (data) => {
+    if (data && data.id === 'textline1') {
+      const el = document.getElementById('textline1');
+      if (el) el.textContent = 'textline1: ' + data.text;
+    }
+  };
+
+  // ==================== Sending chunk: textline2 ====================
+  const action2 = room.makeAction('sync-textline2');
+  function sendTextline2(newText) {
+    action2.send({ id: 'textline2', text: newText });
+  }
+
+  // ==================== Receiving chunk: textline2 ====================
+  action2.onMessage = (data) => {
+    if (data && data.id === 'textline2') {
+      const el = document.getElementById('textline2');
+      if (el) el.textContent = 'textline2: ' + data.text;
+    }
+  };
+
+  // ==================== Admin input box processing ====================
+  // Format: linename:new text
+  // Example: textline1:Go to Scene 2 before 16:45
+  document.getElementById('adminInput').addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    const raw = this.value.trim();
+    if (!raw) return;
+
+    const colonIndex = raw.indexOf(':');
+    if (colonIndex === -1) return;
+
+    const lineName = raw.slice(0, colonIndex).trim();
+    const newText = raw.slice(colonIndex + 1).trim();
+
+    // Update local display
+    const el = document.getElementById(lineName);
+    if (el) {
+      el.textContent = lineName + ': ' + newText;
+    } else {
+      return; // Line name doesn't exist, do nothing
+    }
+
+    // Send based on line name
+    if (lineName === 'textline1') sendTextline1(newText);
+    if (lineName === 'textline2') sendTextline2(newText);
+
+    this.value = ''; // Clear input box
+  });
+
+  // Optional: log connection status
+  room.onPeerJoin(id => console.log('Peer joined:', id));
+  room.onPeerLeave(id => console.log('Peer left:', id));
+  console.log('Room joined. My ID:', room.selfId);
+</script>
+
+</body>
+</html>
