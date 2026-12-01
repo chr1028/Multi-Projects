@@ -56,17 +56,6 @@
   </button>
 </div>
 
-<!-- ============ Admin input box + Send button ============ -->
-<div style="position:fixed; bottom:0; left:0; width:100%; display:flex; box-sizing:border-box; background:#fff;">
-  <input id="adminInput" placeholder=""
-         style="flex:1; padding:8px; box-sizing:border-box; border:1px solid #ccc;">
-  <button id="adminSend" style="padding:8px 16px;"></button>
-</div>
-
-<script type="module">
-  // Trystero - MIT License - Copyright (c) Dan Motzenbecker
-  import { joinRoom } from 'https://esm.run/trystero';
-
   // ==================== Scene switching ====================
   window.showScene = function(n) {
     document.getElementById('scene1').style.display = 'none';
@@ -74,66 +63,6 @@
     document.getElementById('scene' + n).style.display = 'block';
   };
 
-  // ==================== Trystero connection ====================
-  const room = joinRoom({ appId: 'chr1028_Multi-Projects' }, 'main-room');
-
-  // ==================== textline1: send + receive ====================
-  const action1 = room.makeAction('sync-textline1');
-  function sendTextline1(newText) {
-    action1.send({ id: 'textline1', text: newText });
-  }
-  action1.onMessage = (data) => {
-    if (data && data.id === 'textline1') {
-      const el = document.getElementById('textline1');
-      if (el) el.textContent = 'textline1: ' + data.text;
-    }
-  };
-
-  // ==================== textline2: send + receive ====================
-  const action2 = room.makeAction('sync-textline2');
-  function sendTextline2(newText) {
-    action2.send({ id: 'textline2', text: newText });
-  }
-  action2.onMessage = (data) => {
-    if (data && data.id === 'textline2') {
-      const el = document.getElementById('textline2');
-      if (el) el.textContent = 'textline2: ' + data.text;
-    }
-  };
-
-  // ==================== Admin input handling (Enter + Button) ====================
-  function processAdminInput() {
-    const raw = document.getElementById('adminInput').value.trim();
-    if (!raw) return;
-
-    const colonIndex = raw.indexOf(':');
-    if (colonIndex === -1) return;
-
-    const lineName = raw.slice(0, colonIndex).trim();
-    const newText = raw.slice(colonIndex + 1).trim();
-
-    const el = document.getElementById(lineName);
-    if (!el) return;
-
-    el.textContent = lineName + ': ' + newText;
-
-    // For each new text line you create, add one line here:
-    if (lineName === 'textline1') sendTextline1(newText);
-    if (lineName === 'textline2') sendTextline2(newText);
-
-    document.getElementById('adminInput').value = '';
-  }
-
-  document.getElementById('adminSend').addEventListener('click', processAdminInput);
-
-  document.getElementById('adminInput').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') processAdminInput();
-  });
-
-  // ==================== Logging ====================
-  room.onPeerJoin(id => console.log('Peer joined:', id));
-  room.onPeerLeave(id => console.log('Peer left:', id));
-  console.log('Room joined. My ID:', room.selfId);
 </script>
 
 </body>
